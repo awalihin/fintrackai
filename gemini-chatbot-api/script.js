@@ -1,29 +1,26 @@
 document.addEventListener('DOMContentLoaded', () => {
-    const chatForm = document.getElementById('chat-form');
-    const userInput = document.getElementById('user-input');
+    const form = document.getElementById('chat-form');
+    const input = document.getElementById('user-input');
     const chatBox = document.getElementById('chat-box');
 
-    chatForm.addEventListener('submit', async (e) => {
+    form.addEventListener('submit', async (e) => {
         e.preventDefault();
+        const userMessage = input.value.trim();
+        if (!userMessage) return;
 
-        const message = userInput.value.trim();
-        if (!message) return;
+        // 1. Tampilkan pesan user di chat box
+        appendMessage('user', userMessage);
+        input.value = '';
 
-        // 1. Add user's message to the chat box
-        appendMessage(message, 'user');
-        userInput.value = '';
-
-        // 2. Show temporary "Thinking..." bot message
-        const botMessageDiv = appendMessage('Thinking...', 'bot');
+        // 2. Tampilkan "Thinking..." sementara
+        const botMessageDiv = appendMessage('bot', 'Thinking...');
 
         try {
-            // 3. Send the user's message as a POST request
-            const response = await fetch('/api/chat', {
+            // 3. Kirim pesan ke backend
+            const response = await fetch('/chat', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    conversation: [{ role: 'user', text: message }]
-                })
+                body: JSON.stringify({ message: userMessage })
             });
 
             if (!response.ok) {
@@ -32,22 +29,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const data = await response.json();
 
-            // 4. Replace "Thinking..." with the AI's reply
-            botMessageDiv.textContent = data.result || 'Sorry, no response received.';
+            // 4. Ganti "Thinking..." dengan balasan AI
+            botMessageDiv.textContent = data.reply || 'Sorry, no response received.';
 
         } catch (error) {
             console.error('Error:', error);
-            // 5. Handle errors
+            // 5. Tampilkan error jika gagal
             botMessageDiv.textContent = 'Failed to get response from server.';
         }
     });
 
-    function appendMessage(text, role) {
+    function appendMessage(role, text) {
         const div = document.createElement('div');
-        div.className = `message ${role}`; // e.g., "message user" or "message bot"
+        div.className = `message ${role}`;
         div.textContent = text;
         chatBox.appendChild(div);
-        chatBox.scrollTop = chatBox.scrollHeight; // Scroll to bottom
+        chatBox.scrollTop = chatBox.scrollHeight;
         return div;
     }
 });
